@@ -1,0 +1,2 @@
+.env
+!tests/vulnerable_apps/**/.env
