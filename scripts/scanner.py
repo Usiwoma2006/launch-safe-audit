@@ -9,5 +9,10 @@ def list_files(folder):
         for filename in filenames:
             file_list.append(os.path.join(dirpath, filename))
     return sorted(file_list)
+def read_lines(path):
+    with open(path, encoding="utf-8", errors="ignore") as f:
+        return f.readlines()
 if __name__ == "__main__":
-    print(list_files("tests"))
+    for path in list_files("tests"):
+        for number, line in enumerate(read_lines(path), start=1):
+            print(path, number, line.rstrip())
