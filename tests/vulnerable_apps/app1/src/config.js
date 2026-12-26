@@ -5,4 +5,5 @@ const config = {
   supabaseAnonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.FAKE.FAKE",
 };
 
+const dbPassword = "FakePass123!";
 module.exports = config;
