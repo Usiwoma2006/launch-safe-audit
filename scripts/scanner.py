@@ -1,6 +1,7 @@
 import os
 import re
 import subprocess
+import sys
 
 SKIP = {"node_modules", ".git", ".next", "dist"}
 PATTERNS = [
@@ -16,6 +17,33 @@ SAFE_STARTS = ("pk_", "sb_publishable_", "http://", "https://", "your", "<", "${
 KNOWN_PREFIXES = ("sk_test_", "sk_live_", "sb_secret_")
 
 EXAMPLE_ENDINGS = (".example", ".sample", ".template")
+
+TABLE = r'((?:"?\w+"?\.)?"?\w+"?)'
+CREATE = re.compile(r"\bcreate\s+table\s+(?:if\s+not\s+exists\s+)?" + TABLE, re.I)
+ENABLE = re.compile(r"\balter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?" + TABLE
+                    + r"\s+enable\s+row\s+level\s+security", re.I)
+COMMENT = re.compile(r"--[^\n]*|/\*.*?\*/", re.S)
+
+
+def table_name(raw):
+    name = raw.replace('"', "").lower()
+    return name if "." in name else "public." + name
+
+
+def find_exposed_tables(paths):
+    created, protected = {}, set()
+    for path in paths:
+        if not path.endswith(".sql"):
+            continue
+        # Blank out comments but keep line numbers.
+        sql = COMMENT.sub(lambda m: "\n" * m.group().count("\n"), "".join(read_lines(path)))
+        for m in CREATE.finditer(sql):
+            line = sql.count("\n", 0, m.start()) + 1
+            created[table_name(m.group(1))] = (path, line)
+        protected.update(table_name(m.group(1)) for m in ENABLE.finditer(sql))
+
+    return [(path, line, name) for name, (path, line) in created.items()
+            if name.startswith("public.") and name not in protected]
 
 
 def list_files(folder):
@@ -81,7 +109,8 @@ def check_ignored(path):
 
 
 if __name__ == "__main__":
-    for path in list_files("tests"):
+    files = list_files(sys.argv[1] if len(sys.argv) > 1 else "tests")
+    for path in files:
         for finding in find_secrets(path):
             print(finding)
 
@@ -91,3 +120,6 @@ if __name__ == "__main__":
                 print(("High", path, ".env file is not ignored by git"))
             elif ignored is None:
                 print(("Couldn't check", path, "is it ignored by git?"))
+
+    for path, line, name in find_exposed_tables(files):
+        print(("Critical", path, line, name + " has no row-level security"))

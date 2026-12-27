@@ -6,3 +6,8 @@ create table notes (
   body text,
   created_at timestamptz default now()
 );
+CREATE TABLE public.orders (
+  id bigint primary key
+);
+
+-- alter table orders enable row level security;
