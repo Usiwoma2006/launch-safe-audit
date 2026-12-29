@@ -111,7 +111,7 @@ def check_ignored(path):
 if __name__ == "__main__":
     from report import build_report, collect
 
-    folder = sys.argv[1] if len(sys.argv) > 1 else "tests"
+    folder = sys.argv[1] if len(sys.argv) > 1 else "."
     if not os.path.isdir(folder):
         sys.exit(f"Folder not found: {folder}. Nothing was checked.")
     text = build_report(folder, *collect(folder))
