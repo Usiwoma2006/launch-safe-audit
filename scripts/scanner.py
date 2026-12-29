@@ -109,17 +109,15 @@ def check_ignored(path):
 
 
 if __name__ == "__main__":
-    files = list_files(sys.argv[1] if len(sys.argv) > 1 else "tests")
-    for path in files:
-        for finding in find_secrets(path):
-            print(finding)
+    from report import build_report, collect
 
-        if is_real_env(os.path.basename(path)):
-            ignored = check_ignored(path)
-            if ignored is False:
-                print(("High", path, ".env file is not ignored by git"))
-            elif ignored is None:
-                print(("Couldn't check", path, "is it ignored by git?"))
+    folder = sys.argv[1] if len(sys.argv) > 1 else "tests"
+    if not os.path.isdir(folder):
+        sys.exit(f"Folder not found: {folder}. Nothing was checked.")
+    text = build_report(folder, *collect(folder))
 
-    for path, line, name in find_exposed_tables(files):
-        print(("Critical", path, line, name + " has no row-level security"))
+    if len(sys.argv) > 2:
+        with open(sys.argv[2], "w", encoding="utf-8") as f:
+            f.write(text)
+    else:
+        print(text)
